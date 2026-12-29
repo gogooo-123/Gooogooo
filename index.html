@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Love Museum 360° - جنجونتي ❣️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Cairo', sans-serif;
+      background: #1a060b; color: #fff; touch-action: none;
+    }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; cursor: grab; }
+    #canvas-container:active { cursor: grabbing; }
+
+    /* شاشة البداية */
+    #intro-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: radial-gradient(circle at center, #3b0d18 0%, #160409 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; transition: opacity 0.8s ease;
+    }
+    #intro-overlay.hidden { opacity: 0; pointer-events: none; }
+    .intro-heart { font-size: 4rem; margin-bottom: 12px; animation: beat 1.2s infinite alternate; }
+    @keyframes beat { from { transform: scale(1); } to { transform: scale(1.15); } }
+    .intro-title { font-family: 'Amiri', serif; font-size: 2.3rem; color: #f7e4c6; margin-bottom: 8px; }
+    .intro-sub { font-size: 1rem; color: #e2c5c9; margin-bottom: 24px; max-width: 340px; line-height: 1.7; }
+    .btn-enter {
+      padding: 14px 36px; border: none; border-radius: 50px;
+      background: linear-gradient(135deg, #d9b066, #a67c37);
+      color: #1f0a0e; font-size: 1.1rem; font-weight: 800; font-family: 'Cairo', sans-serif;
+      cursor: pointer; box-shadow: 0 10px 30px rgba(217, 176, 102, 0.4);
+    }
+
+    /* إرشاد 360 والباب */
+    #hint-pill {
+      position: fixed; top: 16px; right: 16px; z-index: 20;
+      background: rgba(24, 6, 12, 0.82); border: 1px solid rgba(217,176,102,0.55);
+      color: #f7e4c6; padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      pointer-events: none;
+    }
+    #door-prompt {
+      display: none; position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 22; background: linear-gradient(135deg, #d9b066, #a67c37); color: #1f0a0e;
+      padding: 10px 22px; border-radius: 999px; font-weight: 800; font-size: 0.95rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45); cursor: pointer;
+    }
+
+    #music-toggle {
+      position: fixed; top: 16px; left: 16px; z-index: 20;
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid rgba(217,176,102,0.6); background: rgba(24,6,12,0.8);
+      color: #f7d996; font-size: 1.2rem; cursor: pointer;
+    }
+
+    /* شريط العنوان السفلي */
+    #caption-bar {
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+      width: 90%; max-width: 520px; z-index: 10;
+      background: rgba(20, 6, 11, 0.78); backdrop-filter: blur(8px);
+      border: 1px solid rgba(217, 176, 102, 0.45);
+      border-radius: 14px; padding: 12px 18px; text-align: center;
+      pointer-events: none; transition: opacity 0.4s ease;
+    }
+    #caption-title { font-family: 'Amiri', serif; font-size: 1.25rem; color: #f7d996; font-weight: 700; }
+    #caption-text { font-size: 0.95rem; color: #f4ebe8; margin-top: 2px; }
+
+    /* أزرار التحكم */
+    #hud {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px; z-index: 15;
+    }
+    .hud-btn {
+      padding: 10px 18px; border-radius: 30px; border: 1px solid rgba(217,176,102,0.5);
+      background: rgba(24, 6, 12, 0.85); color: #fff; font-family: 'Cairo', sans-serif;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer; backdrop-filter: blur(6px);
+    }
+    .hud-btn.gold { background: linear-gradient(135deg, #d9b066, #a67c37); color: #1f0a0e; border: none; }
+
+    /* شاشة السؤال */
+    #question-modal {
+      display: none; position: fixed; inset: 0; z-index: 25;
+      background: rgba(12, 3, 6, 0.72); backdrop-filter: blur(6px);
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    #question-modal.open { display: flex; }
+    .q-card {
+      width: 100%; max-width: 400px; background: #fff9f2; color: #2b141a;
+      border-radius: 24px; padding: 30px 22px; text-align: center;
+      border: 4px solid #d9b066; box-shadow: 0 20px 55px rgba(0,0,0,0.65);
+    }
+    .q-cat { font-size: 3rem; margin-bottom: 6px; }
+    .q-title { font-family: 'Amiri', serif; font-size: 1.9rem; font-weight: 700; margin-bottom: 20px; color: #5c1627; }
+    .q-btns { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; min-height: 60px; }
+    #yes-btn { padding: 12px 30px; border: none; border-radius: 12px; background: #4e9a67; color: #fff; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+    #no-btn { padding: 12px 26px; border: none; border-radius: 12px; background: #d45b5b; color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer; }
+    #continue-btn { display: none; margin: 14px auto 0; padding: 12px 32px; border: none; border-radius: 50px; background: #7a1c33; color: #fff; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+
+    /* شاشة الرسالة */
+    #letter-modal {
+      display: none; position: fixed; inset: 0; z-index: 35;
+      background: rgba(12, 3, 6, 0.85); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    #letter-modal.open { display: flex; }
+    .letter-paper {
+      width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto;
+      background: linear-gradient(180deg, #fffaf0 0%, #f5e6cf 100%);
+      color: #2f1b16; border-radius: 18px; padding: 30px 24px;
+      border: 3px solid #d9b066; box-shadow: 0 25px 60px rgba(0,0,0,0.7);
+      text-align: center;
+    }
+    .letter-paper h2 { font-family: 'Amiri', serif; font-size: 2rem; color: #6e162c; margin-bottom: 14px; }
+    .letter-paper p { font-size: 1.03rem; line-height: 1.95; white-space: pre-line; font-weight: 600; }
+    .close-letter { margin-top: 20px; padding: 10px 28px; border: none; border-radius: 30px; background: #6e162c; color: #fff; font-family: 'Cairo', sans-serif; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div id="intro-overlay">
+    <div class="intro-heart">🌹</div>
+    <h1 class="intro-title">متحف حكايتنا 360°</h1>
+    <p class="intro-sub">لفي الشاشة بصباعك في أي اتجاه، امشي وسط صورنا، واضغطي على الباب الذهبي في آخر الممر عشان توصلي للرسالة ❣️</p>
+    <button class="btn-enter" onclick="enterMuseum()">ادخلي المتحف ✨</button>
+  </div>
+
+  <div id="hint-pill">اسحبي الشاشة 360° • اضغطي على الباب لفتحه</div>
+  <button id="door-prompt" onclick="openDoorAndWalk()">🚪 اضغطي لفتح الباب والدخول</button>
+  <button id="music-toggle" onclick="toggleAudio()">🔊</button>
+
+  <div id="caption-bar" style="opacity:0;">
+    <div id="caption-title"></div>
+    <div id="caption-text"></div>
+  </div>
+
+  <div id="hud" style="display:none;">
+    <button class="hud-btn" onclick="prevStop()">‹ السابق</button>
+    <button class="hud-btn gold" onclick="nextStop()">التالي ›</button>
+    <button class="hud-btn" onclick="openLetter()">💌 الرسالة</button>
+  </div>
+
+  <div id="question-modal">
+    <div class="q-card">
+      <div class="q-cat" id="q-cat">🐱</div>
+      <div class="q-title" id="q-title">Do you love me? ❤️</div>
+      <div class="q-btns" id="q-btns">
+        <button id="yes-btn" onclick="sayYes()">YES</button>
+        <button id="no-btn" onclick="sayNo()">NO</button>
+      </div>
+      <button id="continue-btn" onclick="openLetter()">CONTINUE 💌</button>
+    </div>
+  </div>
+
+  <div id="letter-modal">
+    <div class="letter-paper">
+      <h2>To my favorite person ❣️</h2>
+      <p id="letter-body"></p>
+      <button class="close-letter" onclick="closeLetter()">العودة للمتحف</button>
+    </div>
+  </div>
+
+  <audio id="bg-audio" src="song.mp3" loop preload="auto"></audio>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const LETTER_TEXT = `جنجونتييي روح قلبي ❣️
+احب اقولك يعني ان أنا كل يوم بحبككككككك أكتر من اليوم اللي قبله، وحبي ليككي بيزيد يوم عن يوم، عمري ما كنت أتخيل إني أحب حد بالشكل ده، وكل يوم بحمد ربنا إنك في حياتي، وبدعيه إننا نفضل مع بعض ومبعدش عنككك أبدا.
+ربنا يخليكي ليا وما يحرمنيش منك 😍❣️
+ونفضل مع بعض العمر كله. عارف إن انا ساعات بزعلك بس عمري ما اقدر ابعد عنك🌍❣️
+وإن مكن نختلف ونتخانق ونزعل من بعض، بس مهما حصل مش عايزنا نبعد عن بعض❣️
+ونفضل دايمًا متمسكين ببعض ونعلني أي حاجة سوا❣️
+أنا مش عايز من الدنيا غير إنك تفضلي جنبي، ونكمل حياتنا مع بعض، ونفعل سند لبعض مهما حصل ومهما الدنيا صعّبت علينا❣️
+ba7beeeeeeeeeeeek awyyyyyyyyy❣️🌍`;
+
+    document.getElementById('letter-body').textContent = LETTER_TEXT;
+
+    const PHOTOS = [
+      { src: 'IMG_3351.jpeg', title: 'بداية حكايتنا', text: 'دايمًا في قلبي يا جنجونتي ❤️' },
+      { src: 'IMG_0184 - 1.jpeg', title: '2027 سوا', text: 'سنة جديدة وإحنا أقرب لبعض 💞' },
+      { src: 'IMG_0467.jpeg', title: 'ذكرى لا تُنسى', text: 'كل لحظة معاكي بتتحول لذكريات 🌍' },
+      { src: 'IMG_0642.jpeg', title: 'تفاصيلنا الحلوة', text: 'معاكي الدنيا بتبقى أسهل وأحلى ✨' },
+      { src: 'IMG_3353.jpeg', title: 'أجمل إحساس', text: 'كل سنة وإحنا دايمًا سوا ❣️' }
+    ];
+
+    const audio = document.getElementById('bg-audio');
+    function toggleAudio() {
+      if (audio.paused) { audio.play(); document.getElementById('music-toggle').textContent = '🔊'; }
+      else { audio.pause(); document.getElementById('music-toggle').textContent = '🔇'; }
+    }
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x2a0812);
+    scene.fog = new THREE.FogExp2(0x2a0812, 0.02);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 120);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xfff1dc, 0.8));
+    const dirLight = new THREE.DirectionalLight(0xffdfb0, 0.7);
+    dirLight.position.set(0, 9, 6);
+    scene.add(dirLight);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 62), new THREE.MeshStandardMaterial({ color: 0xf4eadb, roughness: 0.35 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.z = -23;
+    scene.add(floor);
+
+    const carpet = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 58), new THREE.MeshStandardMaterial({ color: 0xd94b6b, roughness: 0.85 }));
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.set(0, 0.02, -23);
+    scene.add(carpet);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x5c1125, roughness: 0.8 });
+    [-7, 7].forEach((x, idx) => {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(62, 8), wallMat);
+      w.rotation.y = idx === 0 ? Math.PI / 2 : -Math.PI / 2;
+      w.position.set(x, 4, -23);
+      scene.add(w);
+    });
+
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), wallMat);
+    backWall.position.set(0, 4, -54);
+    scene.add(backWall);
+
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(14, 62), new THREE.MeshStandardMaterial({ color: 0x2a0812 }));
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.set(0, 8, -23);
+    scene.add(ceiling);
+
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b066, metalness: 0.7, roughness: 0.25 });
+    const wallLeftPart = new THREE.Mesh(new THREE.BoxGeometry(5.2, 8, 0.4), wallMat);
+    wallLeftPart.position.set(-4.4, 4, -34);
+    const wallRightPart = new THREE.Mesh(new THREE.BoxGeometry(5.2, 8, 0.4), wallMat);
+    wallRightPart.position.set(4.4, 4, -34);
+    const wallTopPart = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.2, 0.4), wallMat);
+    wallTopPart.position.set(0, 6.9, -34);
+    scene.add(wallLeftPart, wallRightPart, wallTopPart);
+
+    const doorPivotL = new THREE.Group();
+    doorPivotL.position.set(-1.75, 0, -34);
+    const doorLeafL = new THREE.Mesh(new THREE.BoxGeometry(1.75, 5.8, 0.22), goldMat);
+    doorLeafL.position.set(0.875, 2.9, 0);
+    doorPivotL.add(doorLeafL);
+
+    const doorPivotR = new THREE.Group();
+    doorPivotR.position.set(1.75, 0, -34);
+    const doorLeafR = new THREE.Mesh(new THREE.BoxGeometry(1.75, 5.8, 0.22), goldMat);
+    doorLeafR.position.set(-0.875, 2.9, 0);
+    doorPivotR.add(doorLeafR);
+    scene.add(doorPivotL, doorPivotR);
+
+    const candleGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.45, 12);
+    const candleMat = new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: 0xffe4b5, emissiveIntensity: 0.35 });
+    for (let z = 0; z >= -48; z -= 4) {
+      [-2.1, 2.1].forEach(x => {
+        const c = new THREE.Mesh(candleGeo, candleMat);
+        c.position.set(x, 0.22, z);
+        scene.add(c);
+      });
+    }
+
+    const loader = new THREE.TextureLoader();
+    const coupleTex = loader.load('couple_rose.jpg', undefined, undefined, () => {});
+    const couplePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 3.3),
+      new THREE.MeshBasicMaterial({ map: coupleTex, transparent: true, side: THREE.DoubleSide })
+    );
+    couplePlane.position.set(0, 1.85, -12);
+    scene.add(couplePlane);
+
+    const stops = [];
+    const placements = [
+      { x: -6.85, z: -3, rotY: Math.PI / 2 },
+      { x: 6.85, z: -9, rotY: -Math.PI / 2 },
+      { x: -6.85, z: -16, rotY: Math.PI / 2 },
+      { x: 6.85, z: -22, rotY: -Math.PI / 2 },
+      { x: -6.85, z: -28, rotY: Math.PI / 2 }
+    ];
+
+    PHOTOS.forEach((p, i) => {
+      const pos = placements[i];
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(3.5, 4.3, 0.16), goldMat);
+      frame.position.set(pos.x, 3.6, pos.z);
+      frame.rotation.y = pos.rotY;
+      scene.add(frame);
+
+      const tex = loader.load(p.src);
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 3.95), new THREE.MeshBasicMaterial({ map: tex }));
+      pic.position.set(pos.x + (pos.x < 0 ? 0.1 : -0.1), 3.6, pos.z);
+      pic.rotation.y = pos.rotY;
+      scene.add(pic);
+
+      stops.push({
+        pos: new THREE.Vector3(pos.x < 0 ? 1.2 : -1.2, 2.5, pos.z + 1.5),
+        yaw: pos.x < 0 ? Math.PI / 2 : -Math.PI / 2,
+        title: p.title,
+        text: p.text,
+        isDoor: false,
+        isEnd: false
+      });
+    });
+
+    stops.push({
+      pos: new THREE.Vector3(0, 2.5, -28.5),
+      yaw: 0,
+      title: 'الباب الذهبي 🚪',
+      text: 'اضغطي على الباب أو الزر فوق عشان نفتح الباب وندخل جوه',
+      isDoor: true,
+      isEnd: false
+    });
+
+    stops.push({
+      pos: new THREE.Vector3(0, 2.5, -45),
+      yaw: 0,
+      title: 'النهاية السعيدة ❤️',
+      text: 'وصلنا للرسالة...',
+      isDoor: false,
+      isEnd: true
+    });
+
+    let currentStop = 0;
+    let doorOpen = false;
+    let targetDoorAngle = 0;
+    const targetPos = new THREE.Vector3(0, 2.5, 6);
+    let yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0;
+    camera.position.copy(targetPos);
+
+    let isDragging = false, lastX = 0, lastY = 0, dragDist = 0;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    function onPointerDown(e) {
+      isDragging = true;
+      dragDist = 0;
+      const pt = e.touches ? e.touches[0] : e;
+      lastX = pt.clientX;
+      lastY = pt.clientY;
+    }
+    function onPointerMove(e) {
+      if (!isDragging) return;
+      const pt = e.touches ? e.touches[0] : e;
+      const dx = pt.clientX - lastX;
+      const dy = pt.clientY - lastY;
+      dragDist += Math.hypot(dx, dy);
+      lastX = pt.clientX;
+      lastY = pt.clientY;
+      targetYaw -= dx * 0.0055;
+      targetPitch = THREE.MathUtils.clamp(targetPitch - dy * 0.004, -0.55, 0.55);
+    }
+    function onPointerUp(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      if (dragDist < 8) {
+        const pt = e.changedTouches ? e.changedTouches[0] : e;
+        pointer.x = (pt.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(pt.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects([doorLeafL, doorLeafR], true);
+        if (hits.length > 0) openDoorAndWalk();
+      }
+    }
+
+    container.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    container.addEventListener('touchstart', onPointerDown, { passive: true });
+    window.addEventListener('touchmove', onPointerMove, { passive: true });
+    window.addEventListener('touchend', onPointerUp);
+
+    function applyStop(idx) {
+      const s = stops[idx];
+      targetPos.copy(s.pos);
+      targetYaw = s.yaw;
+      targetPitch = 0;
+      document.getElementById('caption-title').textContent = s.title;
+      document.getElementById('caption-text').textContent = s.text;
+      document.getElementById('caption-bar').style.opacity = 1;
+      document.getElementById('door-prompt').style.display = s.isDoor && !doorOpen ? 'block' : 'none';
+
+      if (s.isEnd) {
+        setTimeout(() => document.getElementById('question-modal').classList.add('open'), 900);
+      } else {
+        document.getElementById('question-modal').classList.remove('open');
+      }
+    }
+
+    function openDoorAndWalk() {
+      doorOpen = true;
+      targetDoorAngle = Math.PI * 0.58;
+      document.getElementById('door-prompt').style.display = 'none';
+      setTimeout(() => {
+        currentStop = stops.length - 1;
+        applyStop(currentStop);
+      }, 950);
+    }
+
+    function enterMuseum() {
+      document.getElementById('intro-overlay').classList.add('hidden');
+      document.getElementById('hud').style.display = 'flex';
+      audio.play().catch(() => {});
+      applyStop(0);
+    }
+    function nextStop() { if (currentStop < stops.length - 1) { currentStop++; applyStop(currentStop); } }
+    function prevStop() { if (currentStop > 0) { currentStop--; applyStop(currentStop); } }
+
+    let noCount = 0;
+    function sayNo() {
+      noCount++;
+      document.getElementById('q-title').textContent = 'try again 😿';
+      document.getElementById('yes-btn').style.transform = `scale(${1 + noCount * 0.22})`;
+      const noBtn = document.getElementById('no-btn');
+      noBtn.style.transform = `scale(${Math.max(0.35, 1 - noCount * 0.18)})`;
+      if (noCount >= 4) noBtn.style.display = 'none';
+    }
+    function sayYes() {
+      document.getElementById('q-cat').textContent = '🥰';
+      document.getElementById('q-title').textContent = 'I love you more! ♡';
+      document.getElementById('q-btns').style.display = 'none';
+      document.getElementById('continue-btn').style.display = 'inline-block';
+    }
+    function openLetter() {
+      document.getElementById('question-modal').classList.remove('open');
+      document.getElementById('letter-modal').classList.add('open');
+    }
+    function closeLetter() { document.getElementById('letter-modal').classList.remove('open'); }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      camera.position.lerp(targetPos, 0.045);
+      yaw += (targetYaw - yaw) * 0.08;
+      pitch += (targetPitch - pitch) * 0.08;
+      const euler = new THREE.Euler(pitch, yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+
+      doorPivotL.rotation.y += (-targetDoorAngle - doorPivotL.rotation.y) * 0.07;
+      doorPivotR.rotation.y += (targetDoorAngle - doorPivotR.rotation.y) * 0.07;
+
+      couplePlane.lookAt(camera.position.x, couplePlane.position.y, camera.position.z);
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
