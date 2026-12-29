@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Love Museum - جنجونتي ❣️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Cairo', sans-serif;
+      background: #1a060b; color: #fff;
+    }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+
+    /* شاشة البداية */
+    #intro-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: radial-gradient(circle at center, #3b0d18 0%, #160409 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; transition: opacity 0.8s ease;
+    }
+    #intro-overlay.hidden { opacity: 0; pointer-events: none; }
+    .intro-heart { font-size: 4rem; margin-bottom: 12px; animation: beat 1.2s infinite alternate; }
+    @keyframes beat { from { transform: scale(1); } to { transform: scale(1.15); } }
+    .intro-title { font-family: 'Amiri', serif; font-size: 2.3rem; color: #f7e4c6; margin-bottom: 8px; }
+    .intro-sub { font-size: 1rem; color: #e2c5c9; margin-bottom: 24px; max-width: 340px; line-height: 1.7; }
+    .btn-enter {
+      padding: 14px 36px; border: none; border-radius: 50px;
+      background: linear-gradient(135deg, #d9b066, #a67c37);
+      color: #1f0a0e; font-size: 1.1rem; font-weight: 800; font-family: 'Cairo', sans-serif;
+      cursor: pointer; box-shadow: 0 10px 30px rgba(217, 176, 102, 0.4);
+    }
+
+    /* شريط العنوان السفلي للصور */
+    #caption-bar {
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+      width: 90%; max-width: 520px; z-index: 10;
+      background: rgba(20, 6, 11, 0.78); backdrop-filter: blur(8px);
+      border: 1px solid rgba(217, 176, 102, 0.45);
+      border-radius: 14px; padding: 12px 18px; text-align: center;
+      pointer-events: none; transition: opacity 0.4s ease;
+    }
+    #caption-title { font-family: 'Amiri', serif; font-size: 1.25rem; color: #f7d996; font-weight: 700; }
+    #caption-text { font-size: 0.95rem; color: #f4ebe8; margin-top: 2px; }
+
+    /* أزرار التحكم */
+    #hud {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px; z-index: 15;
+    }
+    .hud-btn {
+      padding: 10px 18px; border-radius: 30px; border: 1px solid rgba(217,176,102,0.5);
+      background: rgba(24, 6, 12, 0.85); color: #fff; font-family: 'Cairo', sans-serif;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer; backdrop-filter: blur(6px);
+    }
+    .hud-btn.gold { background: linear-gradient(135deg, #d9b066, #a67c37); color: #1f0a0e; border: none; }
+
+    /* زر الصوت فوق */
+    #music-toggle {
+      position: fixed; top: 16px; left: 16px; z-index: 20;
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid rgba(217,176,102,0.6); background: rgba(24,6,12,0.8);
+      color: #f7d996; font-size: 1.2rem; cursor: pointer;
+    }
+
+    /* شاشة السؤال (Do you love me?) */
+    #question-modal {
+      display: none; position: fixed; inset: 0; z-index: 25;
+      background: rgba(12, 3, 6, 0.72); backdrop-filter: blur(6px);
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    #question-modal.open { display: flex; }
+    .q-card {
+      width: 100%; max-width: 400px; background: #fff9f2; color: #2b141a;
+      border-radius: 24px; padding: 30px 22px; text-align: center;
+      border: 4px solid #d9b066; box-shadow: 0 20px 55px rgba(0,0,0,0.65);
+    }
+    .q-cat { font-size: 3rem; margin-bottom: 6px; }
+    .q-title { font-family: 'Amiri', serif; font-size: 1.9rem; font-weight: 700; margin-bottom: 20px; color: #5c1627; }
+    .q-btns { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; min-height: 60px; }
+    #yes-btn {
+      padding: 12px 30px; border: none; border-radius: 12px;
+      background: #4e9a67; color: #fff; font-weight: 800; font-size: 1.05rem;
+      cursor: pointer; transition: transform 0.2s, font-size 0.2s, padding 0.2s;
+    }
+    #no-btn {
+      padding: 12px 26px; border: none; border-radius: 12px;
+      background: #d45b5b; color: #fff; font-weight: 800; font-size: 1rem;
+      cursor: pointer; transition: transform 0.2s, font-size 0.2s, padding 0.2s;
+    }
+    #continue-btn {
+      display: none; margin: 14px auto 0; padding: 12px 32px; border: none;
+      border-radius: 50px; background: #7a1c33; color: #fff; font-weight: 800;
+      font-size: 1.05rem; cursor: pointer;
+    }
+
+    /* شاشة الرسالة */
+    #letter-modal {
+      display: none; position: fixed; inset: 0; z-index: 35;
+      background: rgba(12, 3, 6, 0.85); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    #letter-modal.open { display: flex; }
+    .letter-paper {
+      width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto;
+      background: linear-gradient(180deg, #fffaf0 0%, #f5e6cf 100%);
+      color: #2f1b16; border-radius: 18px; padding: 30px 24px;
+      border: 3px solid #d9b066; box-shadow: 0 25px 60px rgba(0,0,0,0.7);
+      position: relative; text-align: center;
+    }
+    .letter-paper h2 { font-family: 'Amiri', serif; font-size: 2rem; color: #6e162c; margin-bottom: 14px; }
+    .letter-paper p {
+      font-size: 1.03rem; line-height: 1.95; white-space: pre-line; font-weight: 600;
+    }
+    .close-letter {
+      margin-top: 20px; padding: 10px 28px; border: none; border-radius: 30px;
+      background: #6e162c; color: #fff; font-family: 'Cairo', sans-serif;
+      font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- شاشة البداية -->
+  <div id="intro-overlay">
+    <div class="intro-heart">💖</div>
+    <h1 class="intro-title">متحف حكايتنا 3D</h1>
+    <p class="intro-sub">كل ذكرى حلوة بينا متعلقة جوه المتحف ده عشانك يا جنجونتي ❣️</p>
+    <button class="btn-enter" onclick="enterMuseum()">ادخلي المتحف ✨</button>
+  </div>
+
+  <button id="music-toggle" onclick="toggleAudio()" title="تشغيل/إيقاف الأغنية">🔊</button>
+
+  <!-- شريط الوصف -->
+  <div id="caption-bar" style="opacity:0;">
+    <div id="caption-title"></div>
+    <div id="caption-text"></div>
+  </div>
+
+  <!-- أزرار التنقل -->
+  <div id="hud" style="display:none;">
+    <button class="hud-btn" onclick="prevStop()">‹ السابق</button>
+    <button class="hud-btn gold" onclick="nextStop()">التالي ›</button>
+    <button class="hud-btn" onclick="openLetter()">💌 الرسالة</button>
+  </div>
+
+  <!-- شاشة السؤال التفاعلي -->
+  <div id="question-modal">
+    <div class="q-card">
+      <div class="q-cat" id="q-cat">🐱</div>
+      <div class="q-title" id="q-title">Do you love me? ❤️</div>
+      <div class="q-btns" id="q-btns">
+        <button id="yes-btn" onclick="sayYes()">YES</button>
+        <button id="no-btn" onclick="sayNo()">NO</button>
+      </div>
+      <button id="continue-btn" onclick="openLetter()">CONTINUE 💌</button>
+    </div>
+  </div>
+
+  <!-- شاشة الرسالة -->
+  <div id="letter-modal">
+    <div class="letter-paper">
+      <h2>To my favorite person ❣️</h2>
+      <p id="letter-body"></p>
+      <button class="close-letter" onclick="closeLetter()">العودة للمتحف</button>
+    </div>
+  </div>
+
+  <audio id="bg-audio" src="song.mp3" loop preload="auto"></audio>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const LETTER_TEXT = `جنجونتييي روح قلبي ❣️
+احب اقولك يعني ان أنا كل يوم بحبككككككك أكتر من اليوم اللي قبله، وحبي ليككي بيزيد يوم عن يوم، عمري ما كنت أتخيل إني أحب حد بالشكل ده، وكل يوم بحمد ربنا إنك في حياتي، وبدعيه إننا نفضل مع بعض ومبعدش عنككك أبدا.
+ربنا يخليكي ليا وما يحرمنيش منك 😍❣️
+ونفضل مع بعض العمر كله. عارف إن انا ساعات بزعلك بس عمري ما اقدر ابعد عنك🌍❣️
+وإن مكن نختلف ونتخانق ونزعل من بعض، بس مهما حصل مش عايزنا نبعد عن بعض❣️
+ونفضل دايمًا متمسكين ببعض ونعلني أي حاجة سوا❣️
+أنا مش عايز من الدنيا غير إنك تفضلي جنبي، ونكمل حياتنا مع بعض، ونفعل سند لبعض مهما حصل ومهما الدنيا صعّبت علينا❣️
+ba7beeeeeeeeeeeek awyyyyyyyyy❣️🌍`;
+
+    document.getElementById('letter-body').textContent = LETTER_TEXT;
+
+    const PHOTOS = [
+      { src: 'IMG_3351.jpeg', title: 'بداية حكايتنا', text: 'دايمًا في قلبي يا جنجونتي ❤️' },
+      { src: 'IMG_0184 - 1.jpeg', title: '2027 سوا', text: 'سنة جديدة وإحنا أقرب لبعض 💞' },
+      { src: 'IMG_0467.jpeg', title: 'ذكرى لا تُنسى', text: 'كل لحظة معاكي بتتحول لذكريات 🌍' },
+      { src: 'IMG_0642.jpeg', title: 'تفاصيلنا الحلوة', text: 'معاكي الدنيا بتبقى أسهل وأحلى ✨' },
+      { src: 'IMG_3353.jpeg', title: 'أجمل إحساس', text: 'كل سنة وإحنا دايمًا سوا ❣️' }
+    ];
+
+    const audio = document.getElementById('bg-audio');
+    function toggleAudio() {
+      if (audio.paused) { audio.play(); document.getElementById('music-toggle').textContent = '🔊'; }
+      else { audio.pause(); document.getElementById('music-toggle').textContent = '🔇'; }
+    }
+
+    // إعداد مشهد Three.js
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x2a0812);
+    scene.fog = new THREE.FogExp2(0x2a0812, 0.025);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    // إضاءة دافئة للمتحف
+    scene.add(new THREE.AmbientLight(0xfff1dc, 0.72));
+    const dirLight = new THREE.DirectionalLight(0xffdfb0, 0.65);
+    dirLight.position.set(0, 8, 5);
+    scene.add(dirLight);
+
+    // الأرضية والجدران والسقف
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0xf4eadb, roughness: 0.35, metalness: 0.05 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 48), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.z = -16;
+    scene.add(floor);
+
+    const carpet = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 44),
+      new THREE.MeshStandardMaterial({ color: 0xd94b6b, roughness: 0.85 })
+    );
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.set(0, 0.02, -16);
+    scene.add(carpet);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x5c1125, roughness: 0.8 });
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(48, 8), wallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-7, 4, -16);
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(48, 8), wallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(7, 4, -16);
+    scene.add(rightWall);
+
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), wallMat);
+    backWall.position.set(0, 4, -40);
+    scene.add(backWall);
+
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 48),
+      new THREE.MeshStandardMaterial({ color: 0x2a0812, roughness: 1 })
+    );
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.set(0, 8, -16);
+    scene.add(ceiling);
+
+    // أعمدة ذهبية على الجنبين
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b066, metalness: 0.65, roughness: 0.3 });
+    for (let z = 4; z >= -36; z -= 8) {
+      [-6.85, 6.85].forEach(x => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 8, 0.35), goldMat);
+        p.position.set(x, 4, z);
+        scene.add(p);
+      });
+    }
+
+    // شموع مضيئة على جانبي السجادة الحمراء
+    const candleGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.45, 12);
+    const candleMat = new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: 0xffe4b5, emissiveIntensity: 0.35 });
+    const flameGeo = new THREE.SphereGeometry(0.06, 8, 8);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffc857 });
+    for (let z = 0; z >= -34; z -= 4) {
+      [-2.1, 2.1].forEach(x => {
+        const c = new THREE.Mesh(candleGeo, candleMat);
+        c.position.set(x, 0.22, z);
+        scene.add(c);
+        const f = new THREE.Mesh(flameGeo, flameMat);
+        f.position.set(x, 0.52, z);
+        scene.add(f);
+      });
+      const pt = new THREE.PointLight(0xffcf86, 0.4, 8);
+      pt.position.set(0, 1.5, z);
+      scene.add(pt);
+    }
+
+    // شخصيتين في نص الممر
+    function makeCouple(zPos) {
+      const group = new THREE.Group();
+      const heBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.25, 12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      heBody.position.set(-0.42, 0.9, 0);
+      const heHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf1c2a0 }));
+      heHead.position.set(-0.42, 1.72, 0);
+      const heHair = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.8), new THREE.MeshStandardMaterial({ color: 0x1a1a1a }));
+      heHair.position.set(-0.42, 1.78, 0);
+      const sheBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xf2cfd4 }));
+      sheBody.position.set(0.42, 0.85, 0);
+      const sheHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf5ccb0 }));
+      sheHead.position.set(0.42, 1.64, 0);
+      const sheHair = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.5), new THREE.MeshStandardMaterial({ color: 0xb85f70 }));
+      sheHair.position.set(0.42, 1.68, -0.02);
+
+      group.add(heBody, heHead, heHair, sheBody, sheHead, sheHair);
+      group.position.set(0, 0, zPos);
+      return group;
+    }
+    const couple = makeCouple(2);
+    scene.add(couple);
+
+    // تعليق الصور الـ 5 داخل إطارات ذهبية على الجدران
+    const loader = new THREE.TextureLoader();
+    const stops = [];
+    const placements = [
+      { x: -6.88, z: -2, rotY: Math.PI / 2 },
+      { x: 6.88, z: -9, rotY: -Math.PI / 2 },
+      { x: -6.88, z: -16, rotY: Math.PI / 2 },
+      { x: 6.88, z: -23, rotY: -Math.PI / 2 },
+      { x: -6.88, z: -30, rotY: Math.PI / 2 }
+    ];
+
+    PHOTOS.forEach((p, i) => {
+      const pos = placements[i];
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(3.5, 4.3, 0.16), goldMat);
+      frame.position.set(pos.x, 3.6, pos.z);
+      frame.rotation.y = pos.rotY;
+      scene.add(frame);
+
+      const tex = loader.load(p.src);
+      const pic = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.15, 3.95),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+      pic.position.set(pos.x + (pos.x < 0 ? 0.1 : -0.1), 3.6, pos.z);
+      pic.rotation.y = pos.rotY;
+      scene.add(pic);
+
+      stops.push({
+        camPos: new THREE.Vector3(pos.x < 0 ? 0.8 : -0.8, 3.1, pos.z + 1.2),
+        lookAt: new THREE.Vector3(pos.x, 3.5, pos.z),
+        title: p.title,
+        text: p.text,
+        isEnd: false
+      });
+    });
+
+    // المحطة الأخيرة: شاشة السؤال في نهاية الممر
+    const endScreen = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.8, 0.2), goldMat);
+    endScreen.position.set(0, 3.5, -39.6);
+    scene.add(endScreen);
+
+    const endPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.3, 3.3),
+      new THREE.MeshBasicMaterial({ color: 0xfff5f0 })
+    );
+    endPlane.position.set(0, 3.5, -39.48);
+    scene.add(endPlane);
+
+    stops.push({
+      camPos: new THREE.Vector3(0, 2.7, -31.5),
+      lookAt: new THREE.Vector3(0, 3.4, -39.5),
+      title: 'النهاية السعيدة ❤️',
+      text: 'في سؤال مهم مستنيكي هنا...',
+      isEnd: true
+    });
+
+    let currentStop = 0;
+    const targetPos = new THREE.Vector3(0, 2.6, 8);
+    const targetLook = new THREE.Vector3(0, 2.6, -5);
+    const currentLook = new THREE.Vector3(0, 2.6, -5);
+    camera.position.copy(targetPos);
+
+    function applyStop(idx) {
+      const s = stops[idx];
+      targetPos.copy(s.camPos);
+      targetLook.copy(s.lookAt);
+      document.getElementById('caption-title').textContent = s.title;
+      document.getElementById('caption-text').textContent = s.text;
+      document.getElementById('caption-bar').style.opacity = 1;
+
+      if (s.isEnd) {
+        setTimeout(() => {
+          document.getElementById('question-modal').classList.add('open');
+        }, 900);
+      } else {
+        document.getElementById('question-modal').classList.remove('open');
+      }
+    }
+
+    function enterMuseum() {
+      document.getElementById('intro-overlay').classList.add('hidden');
+      document.getElementById('hud').style.display = 'flex';
+      audio.play().catch(() => {});
+      applyStop(0);
+    }
+
+    function nextStop() {
+      if (currentStop < stops.length - 1) {
+        currentStop++;
+        applyStop(currentStop);
+      }
+    }
+    function prevStop() {
+      if (currentStop > 0) {
+        currentStop--;
+        applyStop(currentStop);
+      }
+    }
+
+    // منطق سؤال Do you love me?
+    let noCount = 0;
+    function sayNo() {
+      noCount++;
+      const yesBtn = document.getElementById('yes-btn');
+      const noBtn = document.getElementById('no-btn');
+      document.getElementById('q-title').textContent = 'try again 😿';
+      yesBtn.style.transform = `scale(${1 + noCount * 0.22})`;
+      noBtn.style.transform = `scale(${Math.max(0.35, 1 - noCount * 0.18)})`;
+      if (noCount >= 4) noBtn.style.display = 'none';
+    }
+    function sayYes() {
+      document.getElementById('q-cat').textContent = '🥰';
+      document.getElementById('q-title').textContent = 'I love you more! ♡';
+      document.getElementById('q-btns').style.display = 'none';
+      document.getElementById('continue-btn').style.display = 'inline-block';
+    }
+    function openLetter() {
+      document.getElementById('question-modal').classList.remove('open');
+      document.getElementById('letter-modal').classList.add('open');
+    }
+    function closeLetter() {
+      document.getElementById('letter-modal').classList.remove('open');
+    }
+
+    // حلقة الرسم
+    function animate() {
+      requestAnimationFrame(animate);
+      camera.position.lerp(targetPos, 0.045);
+      currentLook.lerp(targetLook, 0.05);
+      camera.lookAt(currentLook);
+      couple.position.z = THREE.MathUtils.lerp(couple.position.z, camera.position.z - 4.2, 0.03);
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
