@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Love Museum - جنجونتي ❣️</title>
+  <title>3D Love Museum 360° - جنجونتي ❣️</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -12,9 +12,10 @@
     html, body {
       width: 100%; height: 100%; overflow: hidden;
       font-family: 'Cairo', sans-serif;
-      background: #1a060b; color: #fff;
+      background: #1a060b; color: #fff; touch-action: none;
     }
-    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; cursor: grab; }
+    #canvas-container:active { cursor: grabbing; }
 
     /* شاشة البداية */
     #intro-overlay {
@@ -35,7 +36,28 @@
       cursor: pointer; box-shadow: 0 10px 30px rgba(217, 176, 102, 0.4);
     }
 
-    /* شريط العنوان السفلي للصور */
+    /* إرشاد 360 والباب */
+    #hint-pill {
+      position: fixed; top: 16px; right: 16px; z-index: 20;
+      background: rgba(24, 6, 12, 0.82); border: 1px solid rgba(217,176,102,0.55);
+      color: #f7e4c6; padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      pointer-events: none;
+    }
+    #door-prompt {
+      display: none; position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 22; background: linear-gradient(135deg, #d9b066, #a67c37); color: #1f0a0e;
+      padding: 10px 22px; border-radius: 999px; font-weight: 800; font-size: 0.95rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45); cursor: pointer;
+    }
+
+    #music-toggle {
+      position: fixed; top: 16px; left: 16px; z-index: 20;
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid rgba(217,176,102,0.6); background: rgba(24,6,12,0.8);
+      color: #f7d996; font-size: 1.2rem; cursor: pointer;
+    }
+
+    /* شريط العنوان السفلي */
     #caption-bar {
       position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
       width: 90%; max-width: 520px; z-index: 10;
@@ -59,15 +81,7 @@
     }
     .hud-btn.gold { background: linear-gradient(135deg, #d9b066, #a67c37); color: #1f0a0e; border: none; }
 
-    /* زر الصوت فوق */
-    #music-toggle {
-      position: fixed; top: 16px; left: 16px; z-index: 20;
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 1px solid rgba(217,176,102,0.6); background: rgba(24,6,12,0.8);
-      color: #f7d996; font-size: 1.2rem; cursor: pointer;
-    }
-
-    /* شاشة السؤال (Do you love me?) */
+    /* شاشة السؤال */
     #question-modal {
       display: none; position: fixed; inset: 0; z-index: 25;
       background: rgba(12, 3, 6, 0.72); backdrop-filter: blur(6px);
@@ -82,21 +96,9 @@
     .q-cat { font-size: 3rem; margin-bottom: 6px; }
     .q-title { font-family: 'Amiri', serif; font-size: 1.9rem; font-weight: 700; margin-bottom: 20px; color: #5c1627; }
     .q-btns { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; min-height: 60px; }
-    #yes-btn {
-      padding: 12px 30px; border: none; border-radius: 12px;
-      background: #4e9a67; color: #fff; font-weight: 800; font-size: 1.05rem;
-      cursor: pointer; transition: transform 0.2s, font-size 0.2s, padding 0.2s;
-    }
-    #no-btn {
-      padding: 12px 26px; border: none; border-radius: 12px;
-      background: #d45b5b; color: #fff; font-weight: 800; font-size: 1rem;
-      cursor: pointer; transition: transform 0.2s, font-size 0.2s, padding 0.2s;
-    }
-    #continue-btn {
-      display: none; margin: 14px auto 0; padding: 12px 32px; border: none;
-      border-radius: 50px; background: #7a1c33; color: #fff; font-weight: 800;
-      font-size: 1.05rem; cursor: pointer;
-    }
+    #yes-btn { padding: 12px 30px; border: none; border-radius: 12px; background: #4e9a67; color: #fff; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+    #no-btn { padding: 12px 26px; border: none; border-radius: 12px; background: #d45b5b; color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer; }
+    #continue-btn { display: none; margin: 14px auto 0; padding: 12px 32px; border: none; border-radius: 50px; background: #7a1c33; color: #fff; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
 
     /* شاشة الرسالة */
     #letter-modal {
@@ -110,46 +112,38 @@
       background: linear-gradient(180deg, #fffaf0 0%, #f5e6cf 100%);
       color: #2f1b16; border-radius: 18px; padding: 30px 24px;
       border: 3px solid #d9b066; box-shadow: 0 25px 60px rgba(0,0,0,0.7);
-      position: relative; text-align: center;
+      text-align: center;
     }
     .letter-paper h2 { font-family: 'Amiri', serif; font-size: 2rem; color: #6e162c; margin-bottom: 14px; }
-    .letter-paper p {
-      font-size: 1.03rem; line-height: 1.95; white-space: pre-line; font-weight: 600;
-    }
-    .close-letter {
-      margin-top: 20px; padding: 10px 28px; border: none; border-radius: 30px;
-      background: #6e162c; color: #fff; font-family: 'Cairo', sans-serif;
-      font-weight: 700; cursor: pointer;
-    }
+    .letter-paper p { font-size: 1.03rem; line-height: 1.95; white-space: pre-line; font-weight: 600; }
+    .close-letter { margin-top: 20px; padding: 10px 28px; border: none; border-radius: 30px; background: #6e162c; color: #fff; font-family: 'Cairo', sans-serif; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
   <div id="canvas-container"></div>
 
-  <!-- شاشة البداية -->
   <div id="intro-overlay">
-    <div class="intro-heart">💖</div>
-    <h1 class="intro-title">متحف حكايتنا 3D</h1>
-    <p class="intro-sub">كل ذكرى حلوة بينا متعلقة جوه المتحف ده عشانك يا جنجونتي ❣️</p>
+    <div class="intro-heart">🌹</div>
+    <h1 class="intro-title">متحف حكايتنا 360°</h1>
+    <p class="intro-sub">لفي الشاشة بصباعك في أي اتجاه، امشي وسط صورنا، واضغطي على الباب الذهبي في آخر الممر عشان توصلي للرسالة ❣️</p>
     <button class="btn-enter" onclick="enterMuseum()">ادخلي المتحف ✨</button>
   </div>
 
-  <button id="music-toggle" onclick="toggleAudio()" title="تشغيل/إيقاف الأغنية">🔊</button>
+  <div id="hint-pill">اسحبي الشاشة 360° • اضغطي على الباب لفتحه</div>
+  <button id="door-prompt" onclick="openDoorAndWalk()">🚪 اضغطي لفتح الباب والدخول</button>
+  <button id="music-toggle" onclick="toggleAudio()">🔊</button>
 
-  <!-- شريط الوصف -->
   <div id="caption-bar" style="opacity:0;">
     <div id="caption-title"></div>
     <div id="caption-text"></div>
   </div>
 
-  <!-- أزرار التنقل -->
   <div id="hud" style="display:none;">
     <button class="hud-btn" onclick="prevStop()">‹ السابق</button>
     <button class="hud-btn gold" onclick="nextStop()">التالي ›</button>
     <button class="hud-btn" onclick="openLetter()">💌 الرسالة</button>
   </div>
 
-  <!-- شاشة السؤال التفاعلي -->
   <div id="question-modal">
     <div class="q-card">
       <div class="q-cat" id="q-cat">🐱</div>
@@ -162,7 +156,6 @@
     </div>
   </div>
 
-  <!-- شاشة الرسالة -->
   <div id="letter-modal">
     <div class="letter-paper">
       <h2>To my favorite person ❣️</h2>
@@ -200,123 +193,103 @@ ba7beeeeeeeeeeeek awyyyyyyyyy❣️🌍`;
       else { audio.pause(); document.getElementById('music-toggle').textContent = '🔇'; }
     }
 
-    // إعداد مشهد Three.js
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x2a0812);
-    scene.fog = new THREE.FogExp2(0x2a0812, 0.025);
+    scene.fog = new THREE.FogExp2(0x2a0812, 0.02);
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 120);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
-    // إضاءة دافئة للمتحف
-    scene.add(new THREE.AmbientLight(0xfff1dc, 0.72));
-    const dirLight = new THREE.DirectionalLight(0xffdfb0, 0.65);
-    dirLight.position.set(0, 8, 5);
+    scene.add(new THREE.AmbientLight(0xfff1dc, 0.8));
+    const dirLight = new THREE.DirectionalLight(0xffdfb0, 0.7);
+    dirLight.position.set(0, 9, 6);
     scene.add(dirLight);
 
-    // الأرضية والجدران والسقف
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0xf4eadb, roughness: 0.35, metalness: 0.05 });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 48), floorMat);
+    // القاعة الأولى + الغرفة الداخلية بعد الباب
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 62), new THREE.MeshStandardMaterial({ color: 0xf4eadb, roughness: 0.35 }));
     floor.rotation.x = -Math.PI / 2;
-    floor.position.z = -16;
+    floor.position.z = -23;
     scene.add(floor);
 
-    const carpet = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.4, 44),
-      new THREE.MeshStandardMaterial({ color: 0xd94b6b, roughness: 0.85 })
-    );
+    const carpet = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 58), new THREE.MeshStandardMaterial({ color: 0xd94b6b, roughness: 0.85 }));
     carpet.rotation.x = -Math.PI / 2;
-    carpet.position.set(0, 0.02, -16);
+    carpet.position.set(0, 0.02, -23);
     scene.add(carpet);
 
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x5c1125, roughness: 0.8 });
-    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(48, 8), wallMat);
-    leftWall.rotation.y = Math.PI / 2;
-    leftWall.position.set(-7, 4, -16);
-    scene.add(leftWall);
-
-    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(48, 8), wallMat);
-    rightWall.rotation.y = -Math.PI / 2;
-    rightWall.position.set(7, 4, -16);
-    scene.add(rightWall);
+    [-7, 7].forEach((x, idx) => {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(62, 8), wallMat);
+      w.rotation.y = idx === 0 ? Math.PI / 2 : -Math.PI / 2;
+      w.position.set(x, 4, -23);
+      scene.add(w);
+    });
 
     const backWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), wallMat);
-    backWall.position.set(0, 4, -40);
+    backWall.position.set(0, 4, -54);
     scene.add(backWall);
 
-    const ceiling = new THREE.Mesh(
-      new THREE.PlaneGeometry(14, 48),
-      new THREE.MeshStandardMaterial({ color: 0x2a0812, roughness: 1 })
-    );
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(14, 62), new THREE.MeshStandardMaterial({ color: 0x2a0812 }));
     ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.set(0, 8, -16);
+    ceiling.position.set(0, 8, -23);
     scene.add(ceiling);
 
-    // أعمدة ذهبية على الجنبين
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b066, metalness: 0.65, roughness: 0.3 });
-    for (let z = 4; z >= -36; z -= 8) {
-      [-6.85, 6.85].forEach(x => {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 8, 0.35), goldMat);
-        p.position.set(x, 4, z);
-        scene.add(p);
-      });
-    }
+    // جدار فاصل فيه فتحة للباب الذهبي عند z = -34
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b066, metalness: 0.7, roughness: 0.25 });
+    const wallLeftPart = new THREE.Mesh(new THREE.BoxGeometry(5.2, 8, 0.4), wallMat);
+    wallLeftPart.position.set(-4.4, 4, -34);
+    const wallRightPart = new THREE.Mesh(new THREE.BoxGeometry(5.2, 8, 0.4), wallMat);
+    wallRightPart.position.set(4.4, 4, -34);
+    const wallTopPart = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.2, 0.4), wallMat);
+    wallTopPart.position.set(0, 6.9, -34);
+    scene.add(wallLeftPart, wallRightPart, wallTopPart);
 
-    // شموع مضيئة على جانبي السجادة الحمراء
+    // ضلفتا الباب الذهبي (تتفتح عند الضغط عليه)
+    const doorPivotL = new THREE.Group();
+    doorPivotL.position.set(-1.75, 0, -34);
+    const doorLeafL = new THREE.Mesh(new THREE.BoxGeometry(1.75, 5.8, 0.22), goldMat);
+    doorLeafL.position.set(0.875, 2.9, 0);
+    doorPivotL.add(doorLeafL);
+
+    const doorPivotR = new THREE.Group();
+    doorPivotR.position.set(1.75, 0, -34);
+    const doorLeafR = new THREE.Mesh(new THREE.BoxGeometry(1.75, 5.8, 0.22), goldMat);
+    doorLeafR.position.set(-0.875, 2.9, 0);
+    doorPivotR.add(doorLeafR);
+    scene.add(doorPivotL, doorPivotR);
+
+    // شموع على الجانبين
     const candleGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.45, 12);
     const candleMat = new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: 0xffe4b5, emissiveIntensity: 0.35 });
-    const flameGeo = new THREE.SphereGeometry(0.06, 8, 8);
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffc857 });
-    for (let z = 0; z >= -34; z -= 4) {
+    for (let z = 0; z >= -48; z -= 4) {
       [-2.1, 2.1].forEach(x => {
         const c = new THREE.Mesh(candleGeo, candleMat);
         c.position.set(x, 0.22, z);
         scene.add(c);
-        const f = new THREE.Mesh(flameGeo, flameMat);
-        f.position.set(x, 0.52, z);
-        scene.add(f);
       });
-      const pt = new THREE.PointLight(0xffcf86, 0.4, 8);
-      pt.position.set(0, 1.5, z);
-      scene.add(pt);
     }
 
-    // شخصيتين في نص الممر
-    function makeCouple(zPos) {
-      const group = new THREE.Group();
-      const heBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.25, 12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-      heBody.position.set(-0.42, 0.9, 0);
-      const heHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf1c2a0 }));
-      heHead.position.set(-0.42, 1.72, 0);
-      const heHair = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.8), new THREE.MeshStandardMaterial({ color: 0x1a1a1a }));
-      heHair.position.set(-0.42, 1.78, 0);
-      const sheBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xf2cfd4 }));
-      sheBody.position.set(0.42, 0.85, 0);
-      const sheHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf5ccb0 }));
-      sheHead.position.set(0.42, 1.64, 0);
-      const sheHair = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.5), new THREE.MeshStandardMaterial({ color: 0xb85f70 }));
-      sheHair.position.set(0.42, 1.68, -0.02);
-
-      group.add(heBody, heHead, heHair, sheBody, sheHead, sheHair);
-      group.position.set(0, 0, zPos);
-      return group;
-    }
-    const couple = makeCouple(2);
-    scene.add(couple);
-
-    // تعليق الصور الـ 5 داخل إطارات ذهبية على الجدران
+    // لوحة واقعية للزوجين والوردة الحمراء (ارفع صورتكم باسم couple_rose.jpg جنب الملف)
     const loader = new THREE.TextureLoader();
+    const coupleTex = loader.load('couple_rose.jpg', undefined, undefined, () => {});
+    const couplePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 3.3),
+      new THREE.MeshBasicMaterial({ map: coupleTex, transparent: true, side: THREE.DoubleSide })
+    );
+    couplePlane.position.set(0, 1.85, -12);
+    scene.add(couplePlane);
+
+    // تعليق الصور الـ 5 داخل إطارات ذهبية
     const stops = [];
     const placements = [
-      { x: -6.88, z: -2, rotY: Math.PI / 2 },
-      { x: 6.88, z: -9, rotY: -Math.PI / 2 },
-      { x: -6.88, z: -16, rotY: Math.PI / 2 },
-      { x: 6.88, z: -23, rotY: -Math.PI / 2 },
-      { x: -6.88, z: -30, rotY: Math.PI / 2 }
+      { x: -6.85, z: -3, rotY: Math.PI / 2 },
+      { x: 6.85, z: -9, rotY: -Math.PI / 2 },
+      { x: -6.85, z: -16, rotY: Math.PI / 2 },
+      { x: 6.85, z: -22, rotY: -Math.PI / 2 },
+      { x: -6.85, z: -28, rotY: Math.PI / 2 }
     ];
 
     PHOTOS.forEach((p, i) => {
@@ -327,64 +300,116 @@ ba7beeeeeeeeeeeek awyyyyyyyyy❣️🌍`;
       scene.add(frame);
 
       const tex = loader.load(p.src);
-      const pic = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.15, 3.95),
-        new THREE.MeshBasicMaterial({ map: tex })
-      );
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 3.95), new THREE.MeshBasicMaterial({ map: tex }));
       pic.position.set(pos.x + (pos.x < 0 ? 0.1 : -0.1), 3.6, pos.z);
       pic.rotation.y = pos.rotY;
       scene.add(pic);
 
       stops.push({
-        camPos: new THREE.Vector3(pos.x < 0 ? 0.8 : -0.8, 3.1, pos.z + 1.2),
-        lookAt: new THREE.Vector3(pos.x, 3.5, pos.z),
+        pos: new THREE.Vector3(pos.x < 0 ? 1.2 : -1.2, 2.5, pos.z + 1.5),
+        yaw: pos.x < 0 ? Math.PI / 2 : -Math.PI / 2,
         title: p.title,
         text: p.text,
+        isDoor: false,
         isEnd: false
       });
     });
 
-    // المحطة الأخيرة: شاشة السؤال في نهاية الممر
-    const endScreen = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.8, 0.2), goldMat);
-    endScreen.position.set(0, 3.5, -39.6);
-    scene.add(endScreen);
-
-    const endPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.3, 3.3),
-      new THREE.MeshBasicMaterial({ color: 0xfff5f0 })
-    );
-    endPlane.position.set(0, 3.5, -39.48);
-    scene.add(endPlane);
-
+    // محطة الباب الذهبي
     stops.push({
-      camPos: new THREE.Vector3(0, 2.7, -31.5),
-      lookAt: new THREE.Vector3(0, 3.4, -39.5),
+      pos: new THREE.Vector3(0, 2.5, -28.5),
+      yaw: 0,
+      title: 'الباب الذهبي 🚪',
+      text: 'اضغطي على الباب أو الزر فوق عشان نفتح الباب وندخل جوه',
+      isDoor: true,
+      isEnd: false
+    });
+
+    // محطة ما بعد الباب (السؤال والرسالة)
+    stops.push({
+      pos: new THREE.Vector3(0, 2.5, -45),
+      yaw: 0,
       title: 'النهاية السعيدة ❤️',
-      text: 'في سؤال مهم مستنيكي هنا...',
+      text: 'وصلنا للرسالة...',
+      isDoor: false,
       isEnd: true
     });
 
     let currentStop = 0;
-    const targetPos = new THREE.Vector3(0, 2.6, 8);
-    const targetLook = new THREE.Vector3(0, 2.6, -5);
-    const currentLook = new THREE.Vector3(0, 2.6, -5);
+    let doorOpen = false;
+    let targetDoorAngle = 0;
+    const targetPos = new THREE.Vector3(0, 2.5, 6);
+    let yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0;
     camera.position.copy(targetPos);
+
+    // دوران 360 درجة باللمس أو الماوس
+    let isDragging = false, lastX = 0, lastY = 0, dragDist = 0;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    function onPointerDown(e) {
+      isDragging = true;
+      dragDist = 0;
+      const pt = e.touches ? e.touches[0] : e;
+      lastX = pt.clientX;
+      lastY = pt.clientY;
+    }
+    function onPointerMove(e) {
+      if (!isDragging) return;
+      const pt = e.touches ? e.touches[0] : e;
+      const dx = pt.clientX - lastX;
+      const dy = pt.clientY - lastY;
+      dragDist += Math.hypot(dx, dy);
+      lastX = pt.clientX;
+      lastY = pt.clientY;
+      targetYaw -= dx * 0.0055;
+      targetPitch = THREE.MathUtils.clamp(targetPitch - dy * 0.004, -0.55, 0.55);
+    }
+    function onPointerUp(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      if (dragDist < 8) {
+        const pt = e.changedTouches ? e.changedTouches[0] : e;
+        pointer.x = (pt.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(pt.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects([doorLeafL, doorLeafR], true);
+        if (hits.length > 0) openDoorAndWalk();
+      }
+    }
+
+    container.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    container.addEventListener('touchstart', onPointerDown, { passive: true });
+    window.addEventListener('touchmove', onPointerMove, { passive: true });
+    window.addEventListener('touchend', onPointerUp);
 
     function applyStop(idx) {
       const s = stops[idx];
-      targetPos.copy(s.camPos);
-      targetLook.copy(s.lookAt);
+      targetPos.copy(s.pos);
+      targetYaw = s.yaw;
+      targetPitch = 0;
       document.getElementById('caption-title').textContent = s.title;
       document.getElementById('caption-text').textContent = s.text;
       document.getElementById('caption-bar').style.opacity = 1;
+      document.getElementById('door-prompt').style.display = s.isDoor && !doorOpen ? 'block' : 'none';
 
       if (s.isEnd) {
-        setTimeout(() => {
-          document.getElementById('question-modal').classList.add('open');
-        }, 900);
+        setTimeout(() => document.getElementById('question-modal').classList.add('open'), 900);
       } else {
         document.getElementById('question-modal').classList.remove('open');
       }
+    }
+
+    function openDoorAndWalk() {
+      doorOpen = true;
+      targetDoorAngle = Math.PI * 0.58;
+      document.getElementById('door-prompt').style.display = 'none';
+      setTimeout(() => {
+        currentStop = stops.length - 1;
+        applyStop(currentStop);
+      }, 950);
     }
 
     function enterMuseum() {
@@ -393,28 +418,15 @@ ba7beeeeeeeeeeeek awyyyyyyyyy❣️🌍`;
       audio.play().catch(() => {});
       applyStop(0);
     }
+    function nextStop() { if (currentStop < stops.length - 1) { currentStop++; applyStop(currentStop); } }
+    function prevStop() { if (currentStop > 0) { currentStop--; applyStop(currentStop); } }
 
-    function nextStop() {
-      if (currentStop < stops.length - 1) {
-        currentStop++;
-        applyStop(currentStop);
-      }
-    }
-    function prevStop() {
-      if (currentStop > 0) {
-        currentStop--;
-        applyStop(currentStop);
-      }
-    }
-
-    // منطق سؤال Do you love me?
     let noCount = 0;
     function sayNo() {
       noCount++;
-      const yesBtn = document.getElementById('yes-btn');
-      const noBtn = document.getElementById('no-btn');
       document.getElementById('q-title').textContent = 'try again 😿';
-      yesBtn.style.transform = `scale(${1 + noCount * 0.22})`;
+      document.getElementById('yes-btn').style.transform = `scale(${1 + noCount * 0.22})`;
+      const noBtn = document.getElementById('no-btn');
       noBtn.style.transform = `scale(${Math.max(0.35, 1 - noCount * 0.18)})`;
       if (noCount >= 4) noBtn.style.display = 'none';
     }
@@ -428,17 +440,20 @@ ba7beeeeeeeeeeeek awyyyyyyyyy❣️🌍`;
       document.getElementById('question-modal').classList.remove('open');
       document.getElementById('letter-modal').classList.add('open');
     }
-    function closeLetter() {
-      document.getElementById('letter-modal').classList.remove('open');
-    }
+    function closeLetter() { document.getElementById('letter-modal').classList.remove('open'); }
 
-    // حلقة الرسم
     function animate() {
       requestAnimationFrame(animate);
       camera.position.lerp(targetPos, 0.045);
-      currentLook.lerp(targetLook, 0.05);
-      camera.lookAt(currentLook);
-      couple.position.z = THREE.MathUtils.lerp(couple.position.z, camera.position.z - 4.2, 0.03);
+      yaw += (targetYaw - yaw) * 0.08;
+      pitch += (targetPitch - pitch) * 0.08;
+      const euler = new THREE.Euler(pitch, yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+
+      doorPivotL.rotation.y += (-targetDoorAngle - doorPivotL.rotation.y) * 0.07;
+      doorPivotR.rotation.y += (targetDoorAngle - doorPivotR.rotation.y) * 0.07;
+
+      couplePlane.lookAt(camera.position.x, couplePlane.position.y, camera.position.z);
       renderer.render(scene, camera);
     }
     animate();
